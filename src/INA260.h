@@ -113,8 +113,10 @@ private:
 };
 
 // Constructors and Destructors
+// Construct an object without configuring its bus or address.
 template <typename i2c_ptr> INA260<i2c_ptr>::INA260(){}
 
+// Bind the I2C bus and use the default device address.
 template <typename i2c_ptr> INA260<i2c_ptr>::INA260(i2c_ptr p_i2c_){
 	p_i2c = p_i2c_;
     device_address =  ina260Options().default_address;
@@ -122,30 +124,38 @@ template <typename i2c_ptr> INA260<i2c_ptr>::INA260(i2c_ptr p_i2c_){
     configuration = 0;
 }
 
+// Bind the I2C bus and derive the address from the A0 and A1 selections.
 template <typename i2c_ptr> INA260<i2c_ptr>::INA260(i2c_ptr p_i2c_, uint8_t A0, uint8_t A1){
 	// TODO: correct setting of device addresses for if A0/A1 are connected to SCLK or SDA
     p_i2c = p_i2c_;
+    // A1 selects address bits 3:2 and A0 selects bits 1:0.
     device_address =  ina260Options().default_address | A1 << 2 | A0;
     //configuration = 0b0110000100100111;           // default configuration
     configuration = 0;
 }
 
+// Destroy the sensor object without releasing the caller-owned I2C bus.
 template <typename i2c_ptr> INA260<i2c_ptr>::~INA260(){}
 
 // Methods
+// Set the 7-bit address used for subsequent I2C transfers.
 template <typename i2c_ptr> void INA260<i2c_ptr>::setDeviceAddress(uint8_t device_address_){device_address = device_address_;}
 
+// Read and cache the 16-bit configuration word.
 template <typename i2c_ptr> uint16_t INA260<i2c_ptr>::readConfiguration(void){
     uint8_t rx_msg[2] = {};
     p_i2c->i2cMasterRead(device_address, INA260_options::configuration_register, rx_msg, 2);
+    // The sensor sends the high byte first.
     configuration = rx_msg[0] << 8 | rx_msg[1];
     return configuration;
 }
 
+// Read the current register and convert its count to amperes.
 template <typename i2c_ptr> float INA260<i2c_ptr>::readCurrent(void){
     uint8_t rx_msg[2] = {};
     p_i2c->i2cMasterRead(device_address, INA260_options::current_register, rx_msg, 2);
 
+    // Interpret the high byte as signed before combining the register bytes.
     int val = (int8_t)rx_msg[0];
     val = ((val) << 8 | (rx_msg[1]));
 
@@ -153,14 +163,17 @@ template <typename i2c_ptr> float INA260<i2c_ptr>::readCurrent(void){
     return current;
 }
 
+// Reserve an entry point for the unscaled current count.
 template <typename i2c_ptr> float INA260<i2c_ptr>::readRawCurrent(void){
 	//TODO
 }
 
+// Read the bus voltage register and scale the decoded count to volts.
 template <typename i2c_ptr> float INA260<i2c_ptr>::readVoltage(void){
     uint8_t rx_msg[2] = {};
     p_i2c->i2cMasterRead(device_address, INA260_options::voltage_register, rx_msg, 2);
 
+    // The current implementation treats the high byte as signed.
     int val = (int8_t)rx_msg[0];
     val = ((val) << 8 | (rx_msg[1]));
 
@@ -169,44 +182,53 @@ template <typename i2c_ptr> float INA260<i2c_ptr>::readVoltage(void){
     return voltage;
 }
 
+// Read the power register and scale the decoded count to watts.
 template <typename i2c_ptr> float INA260<i2c_ptr>::readPower(void){
     uint8_t rx_msg[2] = {};
     p_i2c->i2cMasterRead(device_address, INA260_options::power_register, rx_msg, 2);
 
+    // The current implementation treats the high byte as signed.
     int val = (int8_t)rx_msg[0];
     val = ((val) << 8 | (rx_msg[1]));
 
+    // Integer division drops the fractional watt before assignment.
     power = val * 10/1000;              // lsb value = 10 mW
 
     return power;
 }
 
+// Reserve an entry point for a device reset.
 template <typename i2c_ptr> void INA260<i2c_ptr>::reset(void){
 	// TODO
 }
 
+// Store the requested operating mode in the local object.
 template <typename i2c_ptr> void INA260<i2c_ptr>::setOperatingMode(bool shutdown_, bool continuous_current_, bool continuous_voltage_){
     shutdown = shutdown_;
     continuous_current = continuous_current_;
     continuous_voltage = continuous_voltage_;
 }
 
+// Store the requested averaging setting in the local object.
 template <typename i2c_ptr> void INA260<i2c_ptr>::setAverages(uint8_t n_averages_){
 	// TODO
 	n_averages = n_averages_;
 }
 
+// Store the voltage conversion-time code in the local object.
 template <typename i2c_ptr> void INA260<i2c_ptr>::setVoltageConversionTime(uint8_t voltage_conversion_time_){
 	// TODO
 	voltage_conversion_time = voltage_conversion_time_;
 }
 
+// Store the current conversion-time code in the local object.
 template <typename i2c_ptr> void INA260<i2c_ptr>::setCurrentConversionTime(uint8_t current_conversion_time_){
 	// TODO
 	current_conversion_time = current_conversion_time_;
 }
 
 // Accessors
+// Return the address used for subsequent I2C transfers.
 template <typename i2c_ptr> uint8_t INA260<i2c_ptr>::getDeviceAddress(void){return device_address;}
 
 #endif /* INA260_H_ */
