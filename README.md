@@ -1,20 +1,26 @@
-# Library Name
+# INA260
 
-One or two sentences explaining what the library does and when to use it.
+Header-only C++ driver for the INA260 current, bus voltage, and power monitor. The driver handles INA260 registers and takes a pointer to the application's I2C bus object, so the same driver can run on different MCUs.
 
 ## Install
 
-List the files to add to the project and any required dependencies.
+Add [`src/INA260.h`](src/INA260.h) to your project's include path. Use a bus with the `i2cMasterRead(address, register, buffer, length)` method, such as [TeensyI2C](https://github.com/BBlaise/TeensyI2C), [MSP432I2C](https://github.com/BBlaise/MSP432I2C), or [STM32I2C](https://github.com/BBlaise/STM32I2C).
 
 ## Usage
 
-Show the shortest working snippet and what it should produce.
+With both INA260 address pins tied low, the sensor uses address `0x40`. Pass your initialized bus to the driver and read forward current in amperes.
+
+```cpp
+#include "INA260.h"
+
+INA260<STM32I2C*> current_sensor(&i2c);  // i2c is an initialized STM32I2C object.
+float current = current_sensor.readCurrent();
+```
 
 ## Examples
 
-- [Basic usage](examples/basic_usage.c) — Shows how to initialize the library and use its main function.
-- [Application example](examples/application_example.c) — Shows how to use the library in a representative application.
+- [Teensy](examples/ina260_Teensy.cpp) prints the configuration of two sensors on one bus, then streams current from the first.
+- [MSP432](examples/ina260_MSP432.cpp) prints current once per second through stdout.
+- [STM32L476RG](examples/ina260_STM32L476RG.cpp) prints current over USART2 and reports I2C read failures.
 
-## License
-
-[License name](LICENSE)
+The examples use forward current. Reverse-current decoding and configuration writes are pending.
